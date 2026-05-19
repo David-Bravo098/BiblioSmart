@@ -1,0 +1,118 @@
+﻿@model BiblioSmart.Models.Usuario
+
+@{
+    ViewData["Title"] = "Registro";
+}
+
+<div class="row justify-content-center">
+
+    <div class="col-md-5">
+
+        <div class="card shadow-lg border-0 rounded-4 mt-5">
+
+            <div class="card-header bg-success text-white text-center">
+
+                <h3>
+                    <i class="bi bi-person-plus-fill me-2"></i>
+                    Registro de Usuario
+                </h3>
+
+            </div>
+
+            <div class="card-body p-4">
+
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger">
+                        @ViewBag.Error
+                    </div>
+                }
+
+                <form asp-action="Register" method="post">
+
+                    <div class="mb-3">
+
+                        <label asp-for="Nombre"
+                               class="form-label fw-bold">
+                        </label>
+
+                        <input asp-for="Nombre"
+                               class="form-control" />
+
+                        <span asp-validation-for="Nombre"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label asp-for="Correo"
+                               class="form-label fw-bold">
+                        </label>
+
+                        <input asp-for="Correo"
+                               class="form-control" />
+
+                        <span asp-validation-for="Correo"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label asp-for="Password"
+                               class="form-label fw-bold">
+                        </label>
+
+                        <input asp-for="Password"
+                               type="password"
+                               class="form-control" />
+
+                        <span asp-validation-for="Password"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                    <button type="submit"
+                            class="btn btn-success w-100">
+
+                        <i class="bi bi-check-circle me-1"></i>
+                        Registrarse
+
+                    </button>
+
+                </form>
+
+                <hr />
+
+                <div class="text-center">
+
+                    <a asp-action="Index"
+                           class="text-decoration-none">
+
+                        ¿Ya tienes cuenta?
+                        Inicia sesión
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    @{
+        await Html.RenderPartialAsync(
+            "_ValidationScriptsPartial");
+    }
+
+}

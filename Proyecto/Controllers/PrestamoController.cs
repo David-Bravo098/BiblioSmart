@@ -3,7 +3,6 @@ using BiblioSmart.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using Proyecto.Models;
 
 namespace BiblioSmart.Controllers
 {
@@ -11,134 +10,272 @@ namespace BiblioSmart.Controllers
     {
         private readonly BiblioContext _context;
 
-    public PrestamoController(BiblioContext context)
+        public PrestamoController(BiblioContext context)
         {
             _context = context;
         }
 
-        // GET: Prestamo
+        // =========================
+        // VALIDAR SESIÓN
+        // =========================
+        private bool UsuarioLogueado()
+        {
+            return !string.IsNullOrEmpty(
+                HttpContext.Session.GetString("Usuario"));
+        }
+
+        // =========================
+        // VALIDAR ADMIN
+        // =========================
+        private bool EsAdmin()
+        {
+            return HttpContext.Session
+                .GetString("Rol") == "Admin";
+        }
+
+        // =========================
+        // TODOS LOS PRÉSTAMOS (ADMIN)
+        // =========================
         public async Task<IActionResult> Index()
         {
-            var prestamos = _context.Prestamos
+            if (!UsuarioLogueado())
+            {
+                return RedirectToAction(
+                    "Index",
+                    "Login");
+            }
+
+            if (!EsAdmin())
+            {
+                TempData["Error"] =
+                    "No tienes permisos.";
+
+                return RedirectToAction(
+                    "MisPrestamos");
+            }
+
+            var prestamos = await _context.Prestamos
                 .Include(p => p.Libro)
-                .Include(p => p.Estudiante);
+                .ToListAsync();
 
-            return View(await prestamos.ToListAsync());
+            return View(prestamos);
         }
 
-        // GET: Prestamo/Create
-        public IActionResult Create()
+        // =========================
+        // MIS PRÉSTAMOS
+        // =========================
+        public async Task<IActionResult> MisPrestamos()
         {
-            ViewData["LibroId"] = new SelectList(_context.Libros, "Id", "Titulo");
-            ViewData["EstudianteId"] = new SelectList(_context.Estudiantes, "Id", "Nombre");
-            return View();
+            if (!UsuarioLogueado())
+            {
+                return RedirectToAction(
+                    "Index",
+                    "Login");
+            }
+
+            string usuarioActual =
+                HttpContext.Session.GetString("Usuario");
+
+            var prestamos = await _context.Prestamos
+                .Include(p => p.Libro)
+                .Where(p => p.UsuarioNombre == usuarioActual)
+                .ToListAsync();
+
+            return View(prestamos);
         }
 
-        // POST: Prestamo/Create
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Prestamo prestamo)
+        // =========================
+        // CREAR PRÉSTAMO
+        // =========================
+        public async Task<IActionResult> Create(
+            int libroId)
         {
-            var libro = await _context.Libros.FindAsync(prestamo.LibroId);
+            if (!UsuarioLogueado())
+            {
+                return RedirectToAction(
+                    "Index",
+                    "Login");
+            }
+
+            var libro = await _context.Libros
+                .FindAsync(libroId);
 
             if (libro == null)
             {
-                ModelState.AddModelError("", "Libro no válido");
+                return NotFound();
             }
-            else if (libro.Stock <= 0)
+
+            if (libro.Stock <= 0)
             {
-                ModelState.AddModelError("", "No hay stock disponible para este libro");
+                TempData["Error"] =
+                    "No hay stock disponible.";
+
+                return RedirectToAction(
+                    "Index",
+                    "Libro");
             }
 
-            if (ModelState.IsValid)
+            var prestamo = new Prestamo
             {
-                prestamo.FechaPrestamo = DateTime.Now;
+                LibroId = libro.Id,
+                FechaPrestamo = DateTime.Now,
+                UsuarioNombre =
+                    HttpContext.Session.GetString("Usuario")
+            };
 
-                // 🔥 DESCONTAR STOCK
-                libro.Stock--;
+            libro.Stock--;
 
-                _context.Prestamos.Add(prestamo);
-                await _context.SaveChangesAsync();
+            _context.Update(libro);
 
-                return RedirectToAction(nameof(Index));
-            }
+            _context.Prestamos.Add(prestamo);
 
-            ViewData["LibroId"] = new SelectList(_context.Libros, "Id", "Titulo", prestamo.LibroId);
-            ViewData["EstudianteId"] = new SelectList(_context.Estudiantes, "Id", "Nombre", prestamo.EstudianteId);
+            await _context.SaveChangesAsync();
 
-            return View(prestamo);
+            TempData["Mensaje"] =
+                "Préstamo solicitado correctamente.";
+
+            return RedirectToAction(
+                "MisPrestamos");
         }
 
-        // GET: Prestamo/Edit/5
-        public async Task<IActionResult> Edit(int? id)
-        {
-            if (id == null) return NotFound();
-
-            var prestamo = await _context.Prestamos.FindAsync(id);
-            if (prestamo == null) return NotFound();
-
-            ViewData["LibroId"] = new SelectList(_context.Libros, "Id", "Titulo", prestamo.LibroId);
-            ViewData["EstudianteId"] = new SelectList(_context.Estudiantes, "Id", "Nombre", prestamo.EstudianteId);
-
-            return View(prestamo);
-        }
-
-        // POST: Prestamo/Edit/5
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, Prestamo prestamo)
-        {
-            if (id != prestamo.Id) return NotFound();
-
-            if (ModelState.IsValid)
-            {
-                _context.Update(prestamo);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            }
-
-            ViewData["LibroId"] = new SelectList(_context.Libros, "Id", "Titulo", prestamo.LibroId);
-            ViewData["EstudianteId"] = new SelectList(_context.Estudiantes, "Id", "Nombre", prestamo.EstudianteId);
-
-            return View(prestamo);
-        }
-
-        // GET: Prestamo/Delete/5
+        // =========================
+        // ELIMINAR PRÉSTAMO
+        // =========================
         public async Task<IActionResult> Delete(int? id)
         {
-            if (id == null) return NotFound();
+            if (!UsuarioLogueado())
+            {
+                return RedirectToAction(
+                    "Index",
+                    "Login");
+            }
+
+            if (!EsAdmin())
+            {
+                TempData["Error"] =
+                    "No tienes permisos.";
+
+                return RedirectToAction(
+                    "MisPrestamos");
+            }
+
+            if (id == null)
+            {
+                return NotFound();
+            }
 
             var prestamo = await _context.Prestamos
                 .Include(p => p.Libro)
-                .Include(p => p.Estudiante)
-                .FirstOrDefaultAsync(m => m.Id == id);
+                .FirstOrDefaultAsync(
+                    p => p.Id == id);
 
-            if (prestamo == null) return NotFound();
+            if (prestamo == null)
+            {
+                return NotFound();
+            }
 
             return View(prestamo);
         }
 
-        // POST: Prestamo/Delete/5
+        // =========================
+        // CONFIRMAR ELIMINAR
+        // =========================
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
+        public async Task<IActionResult>
+            DeleteConfirmed(int id)
         {
+            if (!EsAdmin())
+            {
+                return RedirectToAction(
+                    "MisPrestamos");
+            }
+
             var prestamo = await _context.Prestamos
                 .Include(p => p.Libro)
-                .FirstOrDefaultAsync(p => p.Id == id);
+                .FirstOrDefaultAsync(
+                    p => p.Id == id);
 
             if (prestamo != null)
             {
-                // 🔥 DEVOLVER STOCK AUTOMÁTICAMENTE
-                prestamo.Libro.Stock++;
+                if (prestamo.Libro != null)
+                {
+                    prestamo.Libro.Stock++;
+
+                    _context.Update(prestamo.Libro);
+                }
 
                 _context.Prestamos.Remove(prestamo);
+
                 await _context.SaveChangesAsync();
+
+                TempData["Mensaje"] =
+                    "Préstamo eliminado.";
             }
 
             return RedirectToAction(nameof(Index));
         }
-    }
+        // =========================
+        // DEVOLVER LIBRO
+        // =========================
+        public async Task<IActionResult> Devolver(int id)
+        {
+            if (!UsuarioLogueado())
+            {
+                return RedirectToAction(
+                    "Index",
+                    "Login");
+            }
 
+            if (!EsAdmin())
+            {
+                TempData["Error"] =
+                    "No tienes permisos.";
+
+                return RedirectToAction(
+                    "MisPrestamos");
+            }
+
+            var prestamo = await _context.Prestamos
+                .Include(p => p.Libro)
+                .FirstOrDefaultAsync(
+                    p => p.Id == id);
+
+            if (prestamo == null)
+            {
+                return NotFound();
+            }
+
+            // EVITAR DEVOLVER DOS VECES
+            if (prestamo.FechaDevolucion != null)
+            {
+                TempData["Error"] =
+                    "Este libro ya fue devuelto.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            // FECHA DEVOLUCIÓN
+            prestamo.FechaDevolucion =
+                DateTime.Now;
+
+            // AUMENTAR STOCK
+            if (prestamo.Libro != null)
+            {
+                prestamo.Libro.Stock++;
+
+                _context.Update(prestamo.Libro);
+            }
+
+            _context.Update(prestamo);
+
+            await _context.SaveChangesAsync();
+
+            TempData["Mensaje"] =
+                "Libro devuelto correctamente.";
+
+            return RedirectToAction(nameof(Index));
+        }
+    }
 
 }

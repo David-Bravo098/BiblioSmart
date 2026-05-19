@@ -1,6 +1,5 @@
 ﻿using BiblioSmart.Models;
 using Microsoft.EntityFrameworkCore;
-using Proyecto.Models;
 
 namespace BiblioSmart.Data
 {
@@ -12,7 +11,15 @@ namespace BiblioSmart.Data
         }
 
         public DbSet<Libro> Libros { get; set; }
-        public DbSet<Estudiante> Estudiantes { get; set; } // 👈 IMPORTANTE
-        public DbSet<Prestamo> Prestamos { get; set; } // 👈 IMPORTANTE
+
+        public DbSet<Estudiante> Estudiantes { get; set; }
+
+        public DbSet<Prestamo> Prestamos { get; set; }
+
+        public DbSet<Categoria> Categorias { get; set; }
+
+        public DbSet<Usuario> Usuarios { get; set; }
+
+       
     }
 }

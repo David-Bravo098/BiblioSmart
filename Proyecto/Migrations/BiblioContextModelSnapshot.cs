@@ -17,12 +17,29 @@ namespace BiblioSmart.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.5")
+                .HasAnnotation("ProductVersion", "10.0.7")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Estudiante", b =>
+            modelBuilder.Entity("BiblioSmart.Models.Categoria", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Categorias");
+                });
+
+            modelBuilder.Entity("BiblioSmart.Models.Estudiante", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -43,7 +60,7 @@ namespace BiblioSmart.Migrations
                     b.ToTable("Estudiantes");
                 });
 
-            modelBuilder.Entity("Libro", b =>
+            modelBuilder.Entity("BiblioSmart.Models.Libro", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -55,6 +72,12 @@ namespace BiblioSmart.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("CategoriaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImagenUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("Stock")
                         .HasColumnType("int");
 
@@ -64,10 +87,12 @@ namespace BiblioSmart.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoriaId");
+
                     b.ToTable("Libros");
                 });
 
-            modelBuilder.Entity("Prestamo", b =>
+            modelBuilder.Entity("BiblioSmart.Models.Prestamo", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -75,7 +100,7 @@ namespace BiblioSmart.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("EstudianteId")
+                    b.Property<int?>("EstudianteId")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("FechaDevolucion")
@@ -87,40 +112,90 @@ namespace BiblioSmart.Migrations
                     b.Property<int>("LibroId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UsuarioNombre")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EstudianteId");
 
                     b.HasIndex("LibroId");
 
+                    b.HasIndex("UsuarioId");
+
                     b.ToTable("Prestamos");
                 });
 
-            modelBuilder.Entity("Prestamo", b =>
+            modelBuilder.Entity("BiblioSmart.Models.Usuario", b =>
                 {
-                    b.HasOne("Estudiante", "Estudiante")
-                        .WithMany("Prestamos")
-                        .HasForeignKey("EstudianteId")
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Correo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Password")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Rol")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Usuarios");
+                });
+
+            modelBuilder.Entity("BiblioSmart.Models.Libro", b =>
+                {
+                    b.HasOne("BiblioSmart.Models.Categoria", "Categoria")
+                        .WithMany()
+                        .HasForeignKey("CategoriaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Libro", "Libro")
+                    b.Navigation("Categoria");
+                });
+
+            modelBuilder.Entity("BiblioSmart.Models.Prestamo", b =>
+                {
+                    b.HasOne("BiblioSmart.Models.Estudiante", "Estudiante")
                         .WithMany("Prestamos")
+                        .HasForeignKey("EstudianteId");
+
+                    b.HasOne("BiblioSmart.Models.Libro", "Libro")
+                        .WithMany()
                         .HasForeignKey("LibroId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("BiblioSmart.Models.Usuario", null)
+                        .WithMany("Prestamos")
+                        .HasForeignKey("UsuarioId");
 
                     b.Navigation("Estudiante");
 
                     b.Navigation("Libro");
                 });
 
-            modelBuilder.Entity("Estudiante", b =>
+            modelBuilder.Entity("BiblioSmart.Models.Estudiante", b =>
                 {
                     b.Navigation("Prestamos");
                 });
 
-            modelBuilder.Entity("Libro", b =>
+            modelBuilder.Entity("BiblioSmart.Models.Usuario", b =>
                 {
                     b.Navigation("Prestamos");
                 });

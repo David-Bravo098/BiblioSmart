@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 
-namespace Proyecto.Models   // 👈 DEBE ser igual en TODO el proyecto
+namespace BiblioSmart.Models   // 👈 DEBE ser igual en TODO el proyecto
 {
     public class Estudiante
     {
